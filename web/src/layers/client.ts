@@ -1,4 +1,4 @@
-import { isLayerCatalog, type LayerSummary } from './types';
+import { type LayerSummary, parseLayerCatalog } from './types';
 
 const SAFE_ID = /^[a-z0-9-]+$/;
 
@@ -6,11 +6,7 @@ const SAFE_ID = /^[a-z0-9-]+$/;
 const layerRequests = new Map<string, Promise<unknown>>();
 
 export async function fetchCatalog(): Promise<LayerSummary[]> {
-  const body = await getJson('/api/layers');
-  if (!isLayerCatalog(body)) {
-    throw new Error('Unexpected layer catalog');
-  }
-  return body;
+  return parseLayerCatalog(await getJson('/api/layers'));
 }
 
 /**

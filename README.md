@@ -1,18 +1,21 @@
 # Weather Globe
 
 A realistic 3D Earth in the browser (three.js) with live weather and "tech" data layers
-(AI research, CS universities, software companies, R&D by country, data centers, submarine cables),
-served by a Spring Boot API.
+(AI research, CS universities, software companies, companies hiring engineers, R&D by country,
+data centers, submarine cables), served by a Spring Boot API.
 
 ```
 browser ──► nginx (web) ──► /api/* ──► Spring Boot (api) ──► Open-Meteo, OpenAlex, Wikidata,
-            static files                  cache + snapshots       World Bank, PeeringDB, TeleGeography
+            static files                  cache + snapshots       World Bank, PeeringDB, TeleGeography,
+                                                                  Greenhouse / Lever / Ashby job boards
 ```
 
 - **web/**: Vite + TypeScript + three.js. Real-time day/night terminator from the subsolar point,
   NASA Blue Marble / Black Marble textures, ocean sun glint, atmosphere. Click anywhere for the
   current weather; the "Capas" panel draws the tech layers: light columns (one `InstancedMesh`),
   submarine cables along great circles, and a per-country choropleth painted into a texture.
+  The company layers have a side list ("Ver listado"): the most relevant companies by headcount,
+  and the easiest to get into, sortable by each criterion; picking one flies the camera there.
 - **api/**: Java 21 + Spring Boot 4. Weather proxy with an LRU cache and request coalescing;
   tech layers refreshed in the background and persisted to disk; per-IP rate limiting.
 
@@ -114,14 +117,29 @@ Secrets go in `.env` (git-ignored) or the server's environment, never in the rep
 | AI research, CS universities | OpenAlex | CC0 |
 | Software & tech companies | Wikidata | CC0 (community-edited; figures can be wrong) |
 | R&D, researchers, high-tech exports | World Bank | CC BY 4.0 |
+| Companies hiring | Public job boards of each company (Greenhouse, Lever, Ashby) | Only counts are kept, no posting text |
 | Data centers | PeeringDB | see peeringdb.com terms |
 | Submarine cables | TeleGeography Submarine Cable Map | **not verified: check before publishing** |
 | Earth textures | NASA Visible Earth (Blue Marble NG, Black Marble 2016) | Public domain |
 | Country borders | Natural Earth 1:50m admin-0 countries | Public domain |
 | Fonts | Inter, JetBrains Mono (via Fontsource, self-hosted) | SIL OFL 1.1 |
 
+## Companies hiring: how the index works
+
+`api/src/main/resources/hiring-companies.json` is a curated list of tech companies whose public
+job board was checked by hand (headquarters from Wikidata where possible). Every refresh downloads
+their open postings and counts, per company: engineering roles, junior/graduate roles, roles in
+Spain or remote from Europe, and roles mentioning Python, TypeScript/JavaScript, Java or .NET
+(`JobClassifier`, keyword rules with unit tests). The **accessibility index** (0-100) is the mean of
+the company's percentile rank on junior, Spain/remote, stack and engineering-role counts.
+
+It measures open doors, not how hard the interview is: a company with many junior roles can still
+be very selective. A board that fails to download is skipped and the rest are kept.
+
 ## Known limitations
 
+- The hiring index depends on how each company labels its postings; "Remote" without a region
+  is not counted as reachable from Spain.
 - PeeringDB rate-limits anonymous clients: a fresh install may show the data-center layer only
   after the next hourly retry.
 - The Trivy gate has only run in CI, not on a developer machine; if it fails, bump the base image

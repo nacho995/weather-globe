@@ -1,0 +1,221 @@
+/* Listado de empresas: hoja lateral izquierda con el mismo cristal oscuro que el HUD. */
+
+.ranking {
+  position: fixed;
+  top: 52px;
+  bottom: 24px;
+  left: 24px;
+  width: 340px;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--hud-border);
+  border-radius: 12px;
+  background: var(--hud-bg);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(140%);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+  color: var(--hud-text);
+  font-family: var(--font-ui);
+  animation: hud-enter 220ms ease-out;
+  /* Por encima del panel de capas: en pantallas estrechas se solapan y el cierre debe verse. */
+  z-index: 2;
+}
+
+.ranking[hidden] {
+  display: none;
+}
+
+/* Con el listado abierto, la ficha se aparta a su derecha en vez de taparlo. */
+body.ranking-open .hud-panel {
+  left: calc(24px + 340px + 12px);
+}
+
+.ranking__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 12px 0 16px;
+}
+
+.ranking__title {
+  margin: 0;
+  color: var(--hud-accent);
+  font: 600 10.5px/1 var(--font-ui);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.ranking__tabs {
+  display: flex;
+  gap: 4px;
+  margin: 12px 12px 0;
+  padding: 3px;
+  border: 1px solid var(--hud-border);
+  border-radius: 8px;
+}
+
+.ranking-tab {
+  flex: 1;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--hud-dim);
+  font: 500 12.5px/1.2 var(--font-ui);
+  cursor: pointer;
+}
+
+.ranking-tab[aria-selected='true'] {
+  background: rgba(95, 212, 255, 0.12);
+  color: var(--hud-text);
+}
+
+.ranking-tab:focus-visible,
+.ranking-chip:focus-visible,
+.ranking-row:focus-visible,
+.legend-block__ranking:focus-visible {
+  outline: 1px solid var(--hud-accent);
+  outline-offset: 1px;
+}
+
+.ranking__criteria {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 12px 0;
+}
+
+.ranking__criteria[hidden] {
+  display: none;
+}
+
+.ranking-chip {
+  padding: 4px 9px;
+  border: 1px solid var(--hud-border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--hud-dim);
+  font: 500 11px/1.2 var(--font-ui);
+  cursor: pointer;
+}
+
+.ranking-chip[aria-pressed='true'] {
+  border-color: var(--hud-accent);
+  color: var(--hud-text);
+}
+
+.ranking__status {
+  margin: 14px 16px 0;
+  font-size: 12.5px;
+  color: var(--hud-dim);
+}
+
+.ranking__list {
+  flex: 1;
+  min-height: 0;
+  margin: 10px 0 0;
+  padding: 0 6px;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.ranking-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--hud-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.ranking-row:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.ranking-row__rank {
+  flex: none;
+  width: 22px;
+  padding-top: 1px;
+  font: 500 12px/1.3 var(--font-data);
+  color: var(--hud-dim);
+  text-align: right;
+}
+
+.ranking-row__body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ranking-row__name {
+  font: 500 13.5px/1.3 var(--font-ui);
+}
+
+.ranking-row__place {
+  font-size: 11.5px;
+  color: var(--hud-dim);
+}
+
+.ranking-row__metrics {
+  font: 500 11px/1.4 var(--font-data);
+  color: var(--hud-accent);
+}
+
+.ranking__footnote {
+  margin: 0;
+  padding: 10px 16px 14px;
+  border-top: 1px solid var(--hud-border);
+  font-size: 10.5px;
+  line-height: 1.45;
+  color: var(--hud-dim);
+}
+
+.legend-block__ranking {
+  margin-top: 9px;
+  padding: 5px 10px;
+  border: 1px solid var(--hud-border);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--hud-accent);
+  font: 500 11.5px/1.2 var(--font-ui);
+  cursor: pointer;
+}
+
+.legend-block__ranking:hover {
+  border-color: var(--hud-accent);
+}
+
+.hud-item-link {
+  display: inline-block;
+  margin-top: 10px;
+  color: var(--hud-accent);
+  font-size: 12.5px;
+  text-underline-offset: 2px;
+}
+
+/* En móvil el listado ocupa la pantalla; elegir una fila lo cierra para ver el globo (main.ts). */
+@media (max-width: 600px) {
+  .ranking {
+    top: 40px;
+    bottom: 12px;
+    left: 12px;
+    right: 12px;
+    width: auto;
+  }
+
+  body.ranking-open .hud-panel {
+    left: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ranking {
+    animation: none;
+  }
+}

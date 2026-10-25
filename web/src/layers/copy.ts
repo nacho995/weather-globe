@@ -47,6 +47,13 @@ const COPY: Readonly<Record<string, LayerCopy>> = {
     format: (value) => `${integer.format(value)} empleados`,
     note: 'Datos editados por la comunidad: algunas plantillas pueden estar desfasadas.',
   },
+  'hiring-companies': {
+    title: 'Contratando ahora',
+    group: 'Industria',
+    description: 'Empresas con ofertas abiertas de ingeniería, por facilidad de entrada',
+    format: (value) => `Índice ${oneDecimal.format(value)} de 100`,
+    note: 'Indicador aproximado: cuenta ofertas publicadas, no lo exigente que es cada proceso.',
+  },
   datacenters: {
     title: 'Centros de datos',
     group: 'Infraestructura',
