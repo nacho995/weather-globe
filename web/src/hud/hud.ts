@@ -11,6 +11,8 @@ export interface HudItem {
   detail: string;
   attribution: string;
   point: LatLon;
+  /** Enlace externo opcional ("Ver ofertas"). */
+  link?: { href: string; label: string };
 }
 
 export interface Hud {
@@ -103,6 +105,14 @@ export function createHud(): Hud {
       field('item-value').textContent = hit.value;
       field('item-detail').textContent = hit.detail;
       itemSource.textContent = `Fuente: ${hit.attribution}`;
+      const link = field<HTMLAnchorElement>('item-link');
+      // Segunda comprobación además de la del cliente: a un href solo llega https.
+      const href = hit.link?.href.startsWith('https://') ? hit.link.href : null;
+      link.hidden = href === null;
+      if (href && hit.link) {
+        link.href = href;
+        link.textContent = `${hit.link.label} ↗`;
+      }
     },
     setCursor(point) {
       cursorReadout.textContent = point ? formatLatLon(point) : 'Pasa el cursor por el globo';

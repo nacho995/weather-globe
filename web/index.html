@@ -53,6 +53,7 @@
           <p class="hud-item-name" data-field="item-name"></p>
           <p class="hud-item-value" data-field="item-value"></p>
           <p class="hud-item-detail" data-field="item-detail"></p>
+          <a class="hud-item-link" data-field="item-link" target="_blank" rel="noopener noreferrer" hidden></a>
         </div>
       </div>
 
@@ -60,6 +61,23 @@
         Datos: <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a> · CC BY 4.0
       </p>
       <p class="hud-source" data-field="item-source" hidden></p>
+    </aside>
+
+    <aside class="ranking" id="ranking-sheet" hidden aria-labelledby="ranking-title">
+      <div class="ranking__header">
+        <h2 class="ranking__title" id="ranking-title">Empresas</h2>
+        <button class="ranking__close hud-panel__close" type="button" aria-label="Cerrar listado">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
+        </button>
+      </div>
+      <div class="ranking__tabs" role="tablist" aria-label="Tipo de listado">
+        <button class="ranking-tab" type="button" role="tab" data-tab="relevant" aria-selected="true">Más relevantes</button>
+        <button class="ranking-tab" type="button" role="tab" data-tab="accessible" aria-selected="false">Más accesibles</button>
+      </div>
+      <div class="ranking__criteria" data-field="ranking-criteria" aria-label="Ordenar por" hidden></div>
+      <p class="ranking__status" data-field="ranking-status" hidden></p>
+      <ol class="ranking__list" data-field="ranking-list"></ol>
+      <p class="ranking__footnote" data-field="ranking-footnote"></p>
     </aside>
 
     <nav class="layers" id="layers-panel" aria-label="Capas de datos">

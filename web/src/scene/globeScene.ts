@@ -3,6 +3,7 @@ import {
   NoColorSpace,
   type Object3D,
   PerspectiveCamera,
+  Quaternion,
   SRGBColorSpace,
   Scene,
   type Texture,
@@ -27,6 +28,8 @@ export interface GlobeScene {
   remove(object: Object3D): void;
   /** Coropleta de países sobre el planeta, o null para quitarla. */
   setCountryOverlay(texture: Texture | null): void;
+  /** Gira la cámara (sin cambiar el zoom) hasta tener el punto delante. */
+  flyTo(point: LatLon): void;
   /** Para proyectar elementos a la pantalla (clic sobre una columna). */
   readonly camera: PerspectiveCamera;
   readonly canvas: HTMLCanvasElement;
@@ -64,7 +67,12 @@ export async function createGlobeScene(container: HTMLElement, handlers: PickHan
   // Giro lento mientras nadie toca: la escena no se ve congelada. Se para en la primera interacción.
   controls.autoRotate = true;
   controls.autoRotateSpeed = 0.25;
-  controls.addEventListener('start', () => (controls.autoRotate = false));
+  // Vuelo en curso hacia un punto (flyTo). Si el usuario arrastra, el vuelo se cancela: manda él.
+  let flight: { from: Vector3; to: Vector3; startMs: number } | null = null;
+  controls.addEventListener('start', () => {
+    controls.autoRotate = false;
+    flight = null;
+  });
 
   const maxAnisotropy = renderer.capabilities.getMaxAnisotropy();
   const [day, night, water] = await Promise.all([
@@ -106,7 +114,18 @@ export async function createGlobeScene(container: HTMLElement, handlers: PickHan
     }
   });
 
+  const flightRotation = new Quaternion();
+  const flightStep = new Quaternion();
   renderer.setAnimationLoop((timeMs) => {
+    if (flight) {
+      const t = Math.min(Math.max((timeMs - flight.startMs) / FLIGHT_MS, 0), 1);
+      // Interpolación esférica de la dirección: la cámara recorre el arco, no atraviesa el planeta.
+      flightStep.identity().slerp(flightRotation.setFromUnitVectors(flight.from, flight.to), easeInOut(t));
+      // La distancia se lee antes de copiar: copy() la dejaría en 1 y la cámara acabaría dentro del globo.
+      const distance = camera.position.length();
+      camera.position.copy(flight.from).applyQuaternion(flightStep).multiplyScalar(distance);
+      if (t === 1) flight = null;
+    }
     controls.update(); // necesario cada fotograma por el damping y el autoRotate
     marker.update(timeMs / 1000);
     renderer.render(scene, camera);
@@ -117,9 +136,25 @@ export async function createGlobeScene(container: HTMLElement, handlers: PickHan
     add: (object) => scene.add(object),
     remove: (object) => scene.remove(object),
     setCountryOverlay: earth.setOverlay,
+    flyTo(point) {
+      controls.autoRotate = false;
+      const to = latLonToVector3(point.lat, point.lon, 1, new Vector3());
+      if (prefersReducedMotion.matches) {
+        camera.position.copy(to.multiplyScalar(camera.position.length()));
+        return;
+      }
+      flight = { from: camera.position.clone().normalize(), to, startMs: performance.now() };
+    },
     camera,
     canvas: renderer.domElement,
   };
+}
+
+const FLIGHT_MS = 1200;
+const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+function easeInOut(t: number): number {
+  return t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
 }
 
 /**

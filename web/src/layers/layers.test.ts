@@ -5,8 +5,10 @@ import { clearLayerCache, fetchLayer } from './client';
 import { copyFor } from './copy';
 import { type CountryShape, findCountry } from './countries';
 import { boundingBox, containsPoint, densifyPath } from './geometry';
+import { companyHit } from './hits';
+import { sortHiring } from './rankingSheet';
 import { logScale, percentileRanks, rampColor } from './scale';
-import { isCountryLayer, isLayerCatalog, isLineLayer, isPointLayer } from './types';
+import { type HiringCompany, isCompanyLayer, isCountryLayer, isLineLayer, isPointLayer, parseLayerCatalog } from './types';
 
 describe('logScale', () => {
   it('maps 0 to 0 and the maximum to 1, compressing large values', () => {
@@ -141,7 +143,39 @@ describe('layer response guards', () => {
         ],
       }),
     ).toBe(true);
-    expect(isLayerCatalog([{ ...info, title: 't', metric: 'm', loaded: true, items: 3 }])).toBe(true);
+    expect(parseLayerCatalog([{ ...info, title: 't', metric: 'm', loaded: true, items: 3 }])).toHaveLength(1);
+  });
+
+  it('skips catalog entries of unknown kinds instead of rejecting the whole catalog', () => {
+    const known = { ...info, title: 't', metric: 'm', loaded: true, items: 3 };
+    const future = { ...known, id: 'y', kind: 'VOXELS' };
+
+    expect(parseLayerCatalog([known, future]).map((entry) => entry.id)).toEqual(['x']);
+    expect(() => parseLayerCatalog({ not: 'an array' })).toThrow();
+  });
+
+  it('accepts companies only with an https careers link', () => {
+    const company = {
+      id: 'acme',
+      name: 'Acme',
+      city: 'Madrid',
+      countryCode: 'ES',
+      lat: 40.4,
+      lon: -3.7,
+      careersUrl: 'https://jobs.lever.co/acme',
+      openRoles: 10,
+      engineeringRoles: 5,
+      juniorRoles: 1,
+      spainOrRemoteRoles: 2,
+      stackRoles: 3,
+      stack: { python: 1, typescript: 2, java: 0, dotnet: 0 },
+      accessibilityIndex: 61.5,
+    };
+    const layer = (c: unknown) => ({ info: { ...info, kind: 'COMPANIES' }, companies: [c] });
+
+    expect(isCompanyLayer(layer(company))).toBe(true);
+    expect(isCompanyLayer(layer({ ...company, careersUrl: 'javascript:alert(1)' }))).toBe(false);
+    expect(isCompanyLayer(layer({ ...company, stack: { python: 1 } }))).toBe(false);
   });
 
   it('reject malformed ones', () => {
@@ -189,5 +223,55 @@ describe('copyFor', () => {
     expect(copyFor('software-companies', '', '').format(352_600)).toBe('352.600 empleados');
     expect(copyFor('hightech-exports', '', '').format(857_000_000_000)).toBe('857,0 mil millones US$');
     expect(copyFor('new-layer', 'New layer', 'Things').title).toBe('New layer');
+  });
+});
+
+const hiring = (overrides: Partial<HiringCompany>): HiringCompany => ({
+  id: 'acme',
+  name: 'Acme',
+  city: 'Madrid',
+  countryCode: 'ES',
+  lat: 40.4,
+  lon: -3.7,
+  careersUrl: 'https://jobs.lever.co/acme',
+  openRoles: 10,
+  engineeringRoles: 5,
+  juniorRoles: 1,
+  spainOrRemoteRoles: 2,
+  stackRoles: 3,
+  stack: { python: 1, typescript: 2, java: 0, dotnet: 0 },
+  accessibilityIndex: 50,
+  ...overrides,
+});
+
+describe('sortHiring', () => {
+  const alpha = hiring({ id: 'a', name: 'Alpha', accessibilityIndex: 40, juniorRoles: 9 });
+  const beta = hiring({ id: 'b', name: 'Beta', accessibilityIndex: 80, juniorRoles: 2 });
+  const gamma = hiring({ id: 'c', name: 'Gamma', accessibilityIndex: 80, juniorRoles: 2 });
+
+  it('orders by the chosen criterion, highest first, without touching the input', () => {
+    const input = [alpha, beta, gamma];
+
+    expect(sortHiring(input, 'index').map((c) => c.name)).toEqual(['Beta', 'Gamma', 'Alpha']);
+    expect(sortHiring(input, 'junior').map((c) => c.name)).toEqual(['Alpha', 'Beta', 'Gamma']);
+    expect(input.map((c) => c.name)).toEqual(['Alpha', 'Beta', 'Gamma']);
+  });
+
+  it('breaks ties by index and then by name, so the order is stable', () => {
+    const tied = hiring({ id: 'd', name: 'Delta', accessibilityIndex: 90, juniorRoles: 2 });
+
+    expect(sortHiring([gamma, beta, tied], 'junior').map((c) => c.name)).toEqual(['Delta', 'Beta', 'Gamma']);
+  });
+});
+
+describe('companyHit', () => {
+  it('builds the HUD card with the careers link', () => {
+    const hit = companyHit(hiring({ accessibilityIndex: 61.54, juniorRoles: 12_000 }), 'Lever');
+
+    expect(hit.layerTitle).toBe('Contratando ahora');
+    expect(hit.value).toBe('Índice 61,5 de 100');
+    expect(hit.detail).toContain('12.000 junior');
+    expect(hit.point).toEqual({ lat: 40.4, lon: -3.7 });
+    expect(hit.link).toEqual({ href: 'https://jobs.lever.co/acme', label: 'Ver ofertas de Acme' });
   });
 });

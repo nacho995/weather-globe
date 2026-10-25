@@ -8,9 +8,13 @@ import { type ColumnsView, createColumns } from './columns';
 import { copyFor, GROUP_ORDER, type LayerCopy } from './copy';
 import { type CountryShape, findCountry, loadCountryShapes } from './countries';
 import { paintCountryOverlay } from './countryOverlay';
+import { companyHit, type LayerHit, pointHit } from './hits';
+import type { RankingTab } from './rankingSheet';
 import { RAMP_CSS_GRADIENT } from './scale';
 import {
   type CountryValue,
+  type HiringCompany,
+  isCompanyLayer,
   isCountryLayer,
   isLineLayer,
   isPointLayer,
@@ -18,24 +22,30 @@ import {
   type LayerSummary,
 } from './types';
 
-/** Lo que muestra una capa en el punto pulsado, listo para el HUD. */
-export interface LayerHit {
-  layerTitle: string;
-  name: string;
-  value: string;
-  detail: string;
-  attribution: string;
-  /** Dónde poner el marcador: el elemento pulsado, no el punto exacto del clic. */
-  point: LatLon;
-}
+export type { LayerHit } from './hits';
 
 export interface LayerControls {
   /** Elemento de una capa activa bajo el clic (columna o país), o null si no hay ninguno. */
   hitAt(point: LatLon, screen: ScreenPoint): LayerHit | null;
+  /** Activa una capa si no lo está ya (la usa el listado al cambiar de pestaña). */
+  showLayer(id: string): void;
 }
+
+export interface LayerPanelOptions {
+  /** El usuario pulsa "Ver listado" en la leyenda de una capa de empresas. */
+  onOpenRanking(tab: RankingTab): void;
+}
+
+/**
+ * Huecos de la escena: una capa de columnas, una de líneas y una de países a la vez. Las empresas
+ * que contratan también son columnas, así que comparten hueco con las demás capas de puntos.
+ */
+type Slot = 'POINTS' | 'LINES' | 'COUNTRIES';
+const slotOf = (kind: LayerKind): Slot => (kind === 'COMPANIES' ? 'POINTS' : kind);
 
 type View =
   | { kind: 'POINTS'; columns: ColumnsView }
+  | { kind: 'COMPANIES'; columns: ColumnsView; companies: Map<string, HiringCompany> }
   | { kind: 'LINES'; cables: LineSegments; count: number }
   | { kind: 'COUNTRIES'; texture: CanvasTexture; shapes: CountryShape[]; values: Map<string, CountryValue> };
 
@@ -46,27 +56,31 @@ interface LoadedLayer {
 }
 
 const numberFormat = new Intl.NumberFormat('es-ES');
-const LEGEND_ORDER: readonly LayerKind[] = ['POINTS', 'LINES', 'COUNTRIES'];
+const LEGEND_ORDER: readonly Slot[] = ['POINTS', 'LINES', 'COUNTRIES'];
+/** Capas de empresas que tienen listado, y la pestaña que abre cada una. */
+const RANKING_TABS: Readonly<Record<string, RankingTab>> = {
+  'software-companies': 'relevant',
+  'hiring-companies': 'accessible',
+};
 
 /**
- * Panel de capas: catálogo, activación (una capa por tipo a la vez), leyenda y respuesta a
+ * Panel de capas: catálogo, activación (una capa por hueco a la vez), leyenda y respuesta a
  * los clics sobre los elementos de la capa activa.
  */
-export function createLayerPanel(scene: GlobeScene): LayerControls {
+export function createLayerPanel(scene: GlobeScene, options: LayerPanelOptions): LayerControls {
   const panel = requireElement('#layers-panel');
   const toggle = requireElement<HTMLButtonElement>('.layers__toggle', panel);
   const groupsRoot = requireElement('[data-field="layer-groups"]', panel);
   const legend = requireElement('[data-field="legend"]', panel);
   const errorBox = requireElement('[data-field="layers-error"]', panel);
 
-  // Un id activo por tipo: activar otra capa de puntos apaga la anterior, pero puede convivir
-  // con los cables y con una capa de países.
-  const active = new Map<LayerKind, LoadedLayer>();
-  // Lo último que pidió el usuario para cada tipo. Si una capa termina de cargar cuando ya se
+  const active = new Map<Slot, LoadedLayer>();
+  // Lo último que pidió el usuario para cada hueco. Si una capa termina de cargar cuando ya se
   // ha pedido otra (o ninguna), no se muestra: misma idea que la consulta del tiempo.
-  const requested = new Map<LayerKind, string | null>();
+  const requested = new Map<Slot, string | null>();
   const loaded = new Map<string, LoadedLayer>();
   const buttons = new Map<string, HTMLButtonElement>();
+  const catalogEntries = new Map<string, { summary: LayerSummary; copy: LayerCopy }>();
 
   // En pantallas estrechas el panel tapa el globo: arranca plegado y se pliega solo al activar
   // una capa, para que se vea el resultado.
@@ -110,6 +124,7 @@ export function createLayerPanel(scene: GlobeScene): LayerControls {
 
   function createOption(summary: LayerSummary): HTMLLIElement {
     const copy = copyFor(summary.id, summary.title, summary.metric);
+    catalogEntries.set(summary.id, { summary, copy });
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'layer-option';
@@ -131,27 +146,28 @@ export function createLayerPanel(scene: GlobeScene): LayerControls {
   }
 
   async function toggleLayer(summary: LayerSummary, copy: LayerCopy) {
-    const { kind, id } = summary;
+    const { id } = summary;
+    const slot = slotOf(summary.kind);
     hideError();
-    if (active.get(kind)?.summary.id === id || requested.get(kind) === id) {
-      requested.set(kind, null);
-      deactivate(kind);
+    if (active.get(slot)?.summary.id === id || requested.get(slot) === id) {
+      requested.set(slot, null);
+      deactivate(slot);
       return;
     }
-    requested.set(kind, id);
+    requested.set(slot, id);
     setButtonState(id, 'loading');
     try {
       const layer = loaded.get(id) ?? (await loadLayer(summary, copy));
       loaded.set(id, layer);
-      if (requested.get(kind) !== id) {
-        setButtonState(id, 'off'); // mientras cargaba se pidió otra capa de este tipo, o ninguna
+      if (requested.get(slot) !== id) {
+        setButtonState(id, 'off'); // mientras cargaba se pidió otra capa de este hueco, o ninguna
         return;
       }
-      deactivate(kind);
+      deactivate(slot);
       activate(layer);
     } catch {
-      if (requested.get(kind) === id) {
-        requested.set(kind, null);
+      if (requested.get(slot) === id) {
+        requested.set(slot, null);
       }
       setButtonState(id, 'off');
       showError(`No se pudo cargar «${copy.title}». Inténtalo de nuevo en un momento.`);
@@ -163,6 +179,22 @@ export function createLayerPanel(scene: GlobeScene): LayerControls {
       case 'POINTS': {
         const layer = await fetchLayer(summary.id, isPointLayer);
         return { summary, copy, view: { kind: 'POINTS', columns: createColumns(layer.points) } };
+      }
+      case 'COMPANIES': {
+        const layer = await fetchLayer(summary.id, isCompanyLayer);
+        // Altura de la columna = índice de accesibilidad.
+        const columns = createColumns(
+          layer.companies.map((c) => ({
+            id: c.id,
+            name: c.name,
+            countryCode: c.countryCode,
+            lat: c.lat,
+            lon: c.lon,
+            value: c.accessibilityIndex,
+          })),
+        );
+        const companies = new Map(layer.companies.map((company) => [company.id, company]));
+        return { summary, copy, view: { kind: 'COMPANIES', columns, companies } };
       }
       case 'LINES': {
         const layer = await fetchLayer(summary.id, isLineLayer);
@@ -179,10 +211,10 @@ export function createLayerPanel(scene: GlobeScene): LayerControls {
 
   function activate(layer: LoadedLayer) {
     const { view } = layer;
-    if (view.kind === 'POINTS') scene.add(view.columns.object);
+    if (view.kind === 'POINTS' || view.kind === 'COMPANIES') scene.add(view.columns.object);
     if (view.kind === 'LINES') scene.add(view.cables);
     if (view.kind === 'COUNTRIES') scene.setCountryOverlay(view.texture);
-    active.set(layer.summary.kind, layer);
+    active.set(slotOf(layer.summary.kind), layer);
     setButtonState(layer.summary.id, 'on');
     renderLegend();
     if (narrowScreen.matches) {
@@ -190,14 +222,14 @@ export function createLayerPanel(scene: GlobeScene): LayerControls {
     }
   }
 
-  function deactivate(kind: LayerKind) {
-    const layer = active.get(kind);
+  function deactivate(slot: Slot) {
+    const layer = active.get(slot);
     if (!layer) return;
     const { view } = layer;
-    if (view.kind === 'POINTS') scene.remove(view.columns.object);
+    if (view.kind === 'POINTS' || view.kind === 'COMPANIES') scene.remove(view.columns.object);
     if (view.kind === 'LINES') scene.remove(view.cables);
     if (view.kind === 'COUNTRIES') scene.setCountryOverlay(null);
-    active.delete(kind);
+    active.delete(slot);
     setButtonState(layer.summary.id, 'off');
     renderLegend();
   }
@@ -212,9 +244,9 @@ export function createLayerPanel(scene: GlobeScene): LayerControls {
   function renderLegend() {
     legend.replaceChildren();
     legend.hidden = active.size === 0;
-    // Orden fijo por tipo: si dependiera del orden de activación, la leyenda saltaría de sitio
+    // Orden fijo por hueco: si dependiera del orden de activación, la leyenda saltaría de sitio
     // cada vez que se cambia de capa.
-    const ordered = LEGEND_ORDER.map((kind) => active.get(kind)).filter((layer) => layer !== undefined);
+    const ordered = LEGEND_ORDER.map((slot) => active.get(slot)).filter((layer) => layer !== undefined);
     for (const { summary, copy, view } of ordered) {
       const block = document.createElement('div');
       block.className = 'legend-block';
@@ -222,12 +254,28 @@ export function createLayerPanel(scene: GlobeScene): LayerControls {
       if (view.kind === 'POINTS') {
         const { min, max } = view.columns.range;
         block.append(scaleBar(numberFormat.format(min), numberFormat.format(max), 'Altura en escala logarítmica'));
+      } else if (view.kind === 'COMPANIES') {
+        const { min, max } = view.columns.range;
+        block.append(scaleBar(numberFormat.format(min), numberFormat.format(max), 'Altura: índice de accesibilidad (0–100)'));
       } else if (view.kind === 'COUNTRIES') {
         const years = [...view.values.values()].map((country) => country.year);
         const span = `${Math.min(...years)}–${Math.max(...years)}`;
         block.append(scaleBar('Menos', 'Más', `Color por percentil · datos de ${span}`));
       } else {
         block.append(text('p', 'legend-block__description', `${numberFormat.format(view.count)} cables`));
+      }
+      const tab = RANKING_TABS[summary.id];
+      if (tab) {
+        const open = document.createElement('button');
+        open.type = 'button';
+        open.className = 'legend-block__ranking';
+        open.textContent = 'Ver listado';
+        open.addEventListener('click', () => {
+          // En móvil el panel desplegado taparía el globo al cerrar el listado: se pliega.
+          if (narrowScreen.matches) setExpanded(false);
+          options.onOpenRanking(tab);
+        });
+        block.append(open);
       }
       block.append(text('p', 'legend-block__source', `Fuente: ${summary.attribution}`));
       if (copy.note) {
@@ -261,18 +309,14 @@ export function createLayerPanel(scene: GlobeScene): LayerControls {
 
   return {
     hitAt(point, screen) {
-      const points = active.get('POINTS');
-      if (points?.view.kind === 'POINTS') {
-        const item = points.view.columns.itemAt(screen.clientX, screen.clientY, scene.camera, scene.canvas);
+      const columns = active.get('POINTS');
+      if (columns && (columns.view.kind === 'POINTS' || columns.view.kind === 'COMPANIES')) {
+        const item = columns.view.columns.itemAt(screen.clientX, screen.clientY, scene.camera, scene.canvas);
         if (item) {
-          return {
-            layerTitle: points.copy.title,
-            name: item.name,
-            value: points.copy.format(item.value),
-            detail: item.countryCode,
-            attribution: points.summary.attribution,
-            point: { lat: item.lat, lon: item.lon },
-          };
+          const company = columns.view.kind === 'COMPANIES' ? columns.view.companies.get(item.id) : undefined;
+          return company
+            ? companyHit(company, columns.summary.attribution)
+            : pointHit(item, columns.copy, columns.summary.attribution);
         }
       }
       const countries = active.get('COUNTRIES');
@@ -291,6 +335,15 @@ export function createLayerPanel(scene: GlobeScene): LayerControls {
         }
       }
       return null;
+    },
+    showLayer(id) {
+      const entry = catalogEntries.get(id);
+      const slot = entry ? slotOf(entry.summary.kind) : null;
+      // Ya activa o descargándose: llamar a toggleLayer la apagaría en vez de mostrarla.
+      if (!entry || !slot || !entry.summary.loaded || active.get(slot)?.summary.id === id || requested.get(slot) === id) {
+        return;
+      }
+      void toggleLayer(entry.summary, entry.copy);
     },
   };
 }
