@@ -49,12 +49,30 @@
             </div>
           </dl>
         </div>
+        <div data-field="item" hidden>
+          <p class="hud-item-name" data-field="item-name"></p>
+          <p class="hud-item-value" data-field="item-value"></p>
+          <p class="hud-item-detail" data-field="item-detail"></p>
+        </div>
       </div>
 
-      <p class="hud-source">
+      <p class="hud-source" data-field="weather-source">
         Datos: <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a> · CC BY 4.0
       </p>
+      <p class="hud-source" data-field="item-source" hidden></p>
     </aside>
+
+    <nav class="layers" id="layers-panel" aria-label="Capas de datos">
+      <button class="layers__toggle" type="button" aria-expanded="true" aria-controls="layers-body">
+        <span>Capas</span>
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" /></svg>
+      </button>
+      <div class="layers__body" id="layers-body">
+        <div data-field="layer-groups"><p class="layers__loading">Cargando capas…</p></div>
+        <div class="layers__legend" data-field="legend" hidden></div>
+        <p class="layers__error" data-field="layers-error" role="alert" hidden></p>
+      </div>
+    </nav>
 
     <script type="module" src="/src/main.ts"></script>
   </body>

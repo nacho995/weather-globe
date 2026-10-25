@@ -1,6 +1,8 @@
 uniform sampler2D dayMap;
 uniform sampler2D nightMap;
 uniform sampler2D waterMap;
+uniform sampler2D overlayMap;   // coropleta de países; transparente si no hay capa activa
+uniform float overlayStrength;  // 0 sin capa de países, 1 con ella
 uniform vec3 sunDirection; // unitario, en coordenadas de mundo
 
 varying vec2 vUv;
@@ -32,6 +34,12 @@ void main() {
   vec3 night = cityLights + moonlitGround;
 
   vec3 color = mix(night, day, daylight);
+
+  // Capa de países: se apaga un poco el fondo para que el dato destaque, y el color del país se
+  // pinta igual de día que de noche, porque aquí manda que el dato se lea, no el realismo.
+  vec4 overlay = texture2D(overlayMap, vUv);
+  color *= mix(1.0, 0.55, overlayStrength);
+  color = mix(color, overlay.rgb, overlay.a * overlayStrength);
 
   // Reflejo del sol en el agua (Blinn-Phong), solo donde la máscara dice que hay agua.
   // Dos lóbulos: un núcleo pequeño e intenso y un brillo amplio y débil, como el oleaje real.

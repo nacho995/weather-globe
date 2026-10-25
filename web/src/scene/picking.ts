@@ -4,9 +4,15 @@ import { EARTH_RADIUS, type LatLon, vector3ToLatLon } from '../geo/coordinates';
 /** Si el puntero se mueve más que esto entre bajar y subir, era un arrastre para girar, no un clic. */
 const CLICK_MAX_MOVEMENT_PX = 5;
 
+/** Posición del puntero en la ventana, en píxeles CSS. */
+export interface ScreenPoint {
+  clientX: number;
+  clientY: number;
+}
+
 export interface PickHandlers {
-  /** Clic (o toque) sobre el globo. */
-  onPick(point: LatLon): void;
+  /** Clic (o toque) sobre el globo: el punto geográfico y dónde se pulsó en pantalla. */
+  onPick(point: LatLon, screen: ScreenPoint): void;
   /** El ratón pasa por encima: el punto bajo el cursor, o null si está fuera del globo. */
   onHover(point: LatLon | null): void;
 }
@@ -42,7 +48,7 @@ export function attachGlobePicker(canvas: HTMLCanvasElement, camera: Perspective
     pressedAt = null;
     const point = isClick ? pickAt(event.clientX, event.clientY) : null;
     if (point) {
-      handlers.onPick(point);
+      handlers.onPick(point, { clientX: event.clientX, clientY: event.clientY });
     }
   });
 

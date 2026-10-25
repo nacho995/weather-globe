@@ -1,0 +1,246 @@
+/* Panel de capas: mismo lenguaje visual que el HUD (cristal oscuro, borde fino, mono para datos). */
+
+.layers {
+  position: fixed;
+  top: 52px;
+  right: 24px;
+  width: 268px;
+  max-height: calc(100vh - 100px);
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--hud-border);
+  border-radius: 12px;
+  background: var(--hud-bg);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(140%);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+  color: var(--hud-text);
+  font-family: var(--font-ui);
+}
+
+.layers__toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 14px 16px;
+  border: 0;
+  background: transparent;
+  color: var(--hud-accent);
+  font: 600 10.5px/1 var(--font-ui);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.layers__toggle svg {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 200ms ease-out;
+}
+
+.layers--collapsed .layers__toggle svg {
+  transform: rotate(-90deg);
+}
+
+.layers--collapsed .layers__body {
+  display: none;
+}
+
+.layers__body {
+  overflow-y: auto;
+  padding: 0 8px 12px;
+}
+
+.layers__loading {
+  margin: 0 8px 4px;
+  font-size: 12.5px;
+  color: var(--hud-dim);
+}
+
+.layers__group {
+  margin: 10px 8px 4px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--hud-dim);
+}
+
+.layers__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.layer-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--hud-text);
+  font: 400 13px/1.3 var(--font-ui);
+  text-align: left;
+  cursor: pointer;
+}
+
+/* Indicador cuadrado: vacío apagado, relleno encendido, latiendo mientras carga. */
+.layer-option::before {
+  content: '';
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border: 1px solid var(--hud-dim);
+  border-radius: 2px;
+}
+
+.layer-option:hover:not(:disabled),
+.layer-option:focus-visible {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.layer-option[aria-pressed='true']::before {
+  border-color: var(--hud-accent);
+  background: var(--hud-accent);
+  box-shadow: 0 0 8px var(--hud-accent);
+}
+
+.layer-option--loading::before {
+  border-color: var(--hud-accent);
+  animation: layer-loading 0.9s ease-in-out infinite alternate;
+}
+
+@keyframes layer-loading {
+  to {
+    background: var(--hud-accent);
+  }
+}
+
+.layer-option:disabled {
+  color: var(--hud-dim);
+  cursor: default;
+}
+
+.layer-option__title {
+  flex: 1;
+}
+
+.layer-option__count {
+  font: 500 11px/1 var(--font-data);
+  color: var(--hud-dim);
+}
+
+.layers__legend {
+  margin: 12px 8px 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--hud-border);
+}
+
+.legend-block + .legend-block {
+  margin-top: 14px;
+}
+
+.legend-block p {
+  margin: 0;
+}
+
+.legend-block__title {
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.legend-block__description {
+  margin-top: 3px !important;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--hud-dim);
+}
+
+.legend-scale {
+  margin-top: 9px;
+}
+
+.legend-scale__bar {
+  height: 6px;
+  border-radius: 3px;
+}
+
+.legend-scale__labels {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 5px;
+  font: 500 10.5px/1.2 var(--font-data);
+  color: var(--hud-text);
+}
+
+.legend-scale__caption {
+  margin-top: 4px !important;
+  font-size: 10.5px;
+  color: var(--hud-dim);
+}
+
+.legend-block__source {
+  margin-top: 8px !important;
+  font-size: 10.5px;
+  color: var(--hud-dim);
+}
+
+.legend-block__note {
+  margin-top: 4px !important;
+  font-size: 10.5px;
+  line-height: 1.4;
+  color: var(--hud-warning);
+}
+
+.layers__error {
+  margin: 10px 8px 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--hud-warning);
+}
+
+/* Ficha de elemento de capa en el panel del HUD. */
+.hud-item-name {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.hud-item-value {
+  margin: 8px 0 0;
+  font: 500 14px/1.3 var(--font-data);
+  color: var(--hud-accent);
+}
+
+.hud-item-detail {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--hud-dim);
+}
+
+@media (max-width: 600px) {
+  .layers {
+    top: 40px;
+    right: 12px;
+    width: min(268px, calc(100vw - 24px));
+    max-height: 60vh;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .layer-option--loading::before,
+  .layers__toggle svg {
+    animation: none;
+    transition: none;
+  }
+}
