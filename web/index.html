@@ -8,6 +8,54 @@
   </head>
   <body>
     <div id="app"></div>
+
+    <header class="hud-bar">
+      <span class="hud-brand">Weather Globe</span>
+      <span class="hud-readout" id="cursor-readout" aria-hidden="true">Pasa el cursor por el globo</span>
+      <span class="hud-clock" id="utc-clock">UTC --:--</span>
+    </header>
+
+    <aside class="hud-panel" id="weather-panel" hidden aria-labelledby="weather-panel-title">
+      <div class="hud-panel__header">
+        <h2 class="hud-panel__title" id="weather-panel-title">Observación</h2>
+        <button class="hud-panel__close" type="button" aria-label="Cerrar panel">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
+        </button>
+      </div>
+      <p class="hud-coords" data-field="coords"></p>
+
+      <div aria-live="polite">
+        <p class="hud-status" data-field="status" hidden></p>
+        <div data-field="readings" hidden>
+          <p class="hud-temperature"><span data-field="temperature"></span><span class="hud-temperature__unit">°C</span></p>
+          <p class="hud-condition" data-field="condition"></p>
+          <dl class="hud-grid">
+            <div>
+              <dt>Viento</dt>
+              <dd>
+                <svg class="hud-wind-arrow" data-field="wind-arrow" viewBox="0 0 16 16" aria-hidden="true">
+                  <path d="M8 2v12M3.5 6.5L8 2l4.5 4.5" />
+                </svg>
+                <span data-field="wind"></span>
+              </dd>
+            </div>
+            <div>
+              <dt>Humedad</dt>
+              <dd data-field="humidity"></dd>
+            </div>
+            <div>
+              <dt>Medición</dt>
+              <dd data-field="observed"></dd>
+            </div>
+          </dl>
+        </div>
+      </div>
+
+      <p class="hud-source">
+        Datos: <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a> · CC BY 4.0
+      </p>
+    </aside>
+
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
