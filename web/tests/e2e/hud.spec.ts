@@ -17,6 +17,11 @@ const weather = (temperatureC: number) => ({
 const fulfillWeather = (route: Route, temperatureC: number) =>
   route.fulfill({ contentType: 'application/json', body: JSON.stringify(weather(temperatureC)) });
 
+// Catálogo de capas vacío: estos tests no deben depender de que haya un backend real.
+test.beforeEach(async ({ page }) => {
+  await page.route('**/api/layers', (route) => route.fulfill({ json: [] }));
+});
+
 async function openGlobe(page: Page): Promise<{ x: number; y: number }> {
   await page.goto('/');
   await expect(page.locator('#app')).toHaveClass(/ready/, { timeout: 30_000 });

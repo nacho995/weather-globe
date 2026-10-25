@@ -1,6 +1,7 @@
 import {
   NeutralToneMapping,
   NoColorSpace,
+  type Object3D,
   PerspectiveCamera,
   SRGBColorSpace,
   Scene,
@@ -21,6 +22,14 @@ import { attachGlobePicker, type PickHandlers } from './picking';
 export interface GlobeScene {
   /** Marca el punto seleccionado en el globo, o quita la marca con null. */
   setMarker(point: LatLon | null): void;
+  /** Añade o quita objetos de las capas de datos (columnas, cables). */
+  add(object: Object3D): void;
+  remove(object: Object3D): void;
+  /** Coropleta de países sobre el planeta, o null para quitarla. */
+  setCountryOverlay(texture: Texture | null): void;
+  /** Para proyectar elementos a la pantalla (clic sobre una columna). */
+  readonly camera: PerspectiveCamera;
+  readonly canvas: HTMLCanvasElement;
 }
 
 /**
@@ -103,7 +112,14 @@ export async function createGlobeScene(container: HTMLElement, handlers: PickHan
     renderer.render(scene, camera);
   });
 
-  return { setMarker: marker.setPosition };
+  return {
+    setMarker: marker.setPosition,
+    add: (object) => scene.add(object),
+    remove: (object) => scene.remove(object),
+    setCountryOverlay: earth.setOverlay,
+    camera,
+    canvas: renderer.domElement,
+  };
 }
 
 /**

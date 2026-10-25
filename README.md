@@ -10,7 +10,9 @@ browser ──► nginx (web) ──► /api/* ──► Spring Boot (api) ─�
 ```
 
 - **web/**: Vite + TypeScript + three.js. Real-time day/night terminator from the subsolar point,
-  NASA Blue Marble / Black Marble textures, ocean sun glint, atmosphere.
+  NASA Blue Marble / Black Marble textures, ocean sun glint, atmosphere. Click anywhere for the
+  current weather; the "Capas" panel draws the tech layers: light columns (one `InstancedMesh`),
+  submarine cables along great circles, and a per-country choropleth painted into a texture.
 - **api/**: Java 21 + Spring Boot 4. Weather proxy with an LRU cache and request coalescing;
   tech layers refreshed in the background and persisted to disk; per-IP rate limiting.
 
@@ -36,6 +38,9 @@ cd api && ./mvnw spring-boot:run
 # Web (port 5173, proxies /api to 8080)
 cd web && npm ci && npm run dev
 ```
+
+Country borders are committed as `web/public/data/countries.json`; regenerate with
+`cd web && node scripts/build-countries.mjs` (pinned Natural Earth commit).
 
 Textures are committed under `web/public/textures`. To regenerate them from NASA's originals:
 `cd web && ./scripts/fetch-textures.sh` (needs `ffmpeg`).
@@ -112,6 +117,8 @@ Secrets go in `.env` (git-ignored) or the server's environment, never in the rep
 | Data centers | PeeringDB | see peeringdb.com terms |
 | Submarine cables | TeleGeography Submarine Cable Map | **not verified: check before publishing** |
 | Earth textures | NASA Visible Earth (Blue Marble NG, Black Marble 2016) | Public domain |
+| Country borders | Natural Earth 1:50m admin-0 countries | Public domain |
+| Fonts | Inter, JetBrains Mono (via Fontsource, self-hosted) | SIL OFL 1.1 |
 
 ## Known limitations
 

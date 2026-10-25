@@ -23,6 +23,13 @@ async function shiftClockTo(page: Page, isoTime: string): Promise<void> {
   }, isoTime);
 }
 
+// La página pide el catálogo de capas al arrancar. Estos tests son del globo, no de las capas: sin
+// esto dependerían de que hubiera un backend detrás del proxy (en el CI de frontend no lo hay, y
+// el 502 resultante aparece como error de consola).
+test.beforeEach(async ({ page }) => {
+  await page.route('**/api/layers', (route) => route.fulfill({ json: [] }));
+});
+
 /** Recoge errores de consola y excepciones no capturadas de la página. */
 function collectErrors(page: Page): string[] {
   const errors: string[] = [];

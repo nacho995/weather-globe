@@ -3,11 +3,23 @@ import { compassPoint, formatLatLon } from '../geo/format';
 import type { CurrentWeather } from '../weather/api';
 import { describeWeatherCode } from '../weather/wmo';
 
+/** Un elemento de una capa de datos (empresa, centro de datos, país...), ya formateado. */
+export interface HudItem {
+  layerTitle: string;
+  name: string;
+  value: string;
+  detail: string;
+  attribution: string;
+  point: LatLon;
+}
+
 export interface Hud {
   /** Abre el panel en un punto mientras se espera la respuesta. */
   showLoading(point: LatLon): void;
   showWeather(point: LatLon, weather: CurrentWeather): void;
   showError(point: LatLon, message: string): void;
+  /** Ficha de un elemento de capa en lugar del tiempo. */
+  showItem(item: HudItem): void;
   /** Coordenadas bajo el cursor en la barra superior; null cuando el cursor sale del globo. */
   setCursor(point: LatLon | null): void;
   /** Se llama al cerrar el panel (botón o tecla Escape). */
@@ -21,14 +33,27 @@ export interface Hud {
 export function createHud(): Hud {
   const panel = requireElement<HTMLElement>('#weather-panel');
   const field = <T extends Element = HTMLElement>(name: string) => requireElement<T>(`[data-field="${name}"]`, panel);
+  const title = requireElement<HTMLElement>('#weather-panel-title', panel);
   const coords = field('coords');
   const status = field('status');
   const readings = field('readings');
+  const item = field('item');
+  const weatherSource = field('weather-source');
+  const itemSource = field('item-source');
   const cursorReadout = requireElement<HTMLElement>('#cursor-readout');
   const closeListeners: Array<() => void> = [];
 
-  const open = (point: LatLon) => {
+  /** Abre el panel en modo tiempo o en modo ficha de capa; cada modo tiene su título y su fuente. */
+  const open = (point: LatLon, mode: 'weather' | 'item', heading = 'Observación') => {
+    title.textContent = heading;
     coords.textContent = formatLatLon(point);
+    weatherSource.hidden = mode !== 'weather';
+    itemSource.hidden = mode !== 'item';
+    item.hidden = mode !== 'item';
+    if (mode === 'item') {
+      readings.hidden = true;
+      status.hidden = true;
+    }
     panel.hidden = false;
   };
   const close = () => {
@@ -46,14 +71,14 @@ export function createHud(): Hud {
 
   return {
     showLoading(point) {
-      open(point);
+      open(point, 'weather');
       readings.hidden = true;
       status.hidden = false;
       status.className = 'hud-status hud-status--loading';
       status.textContent = 'Consultando estación…';
     },
     showWeather(point, weather) {
-      open(point);
+      open(point, 'weather');
       status.hidden = true;
       readings.hidden = false;
       // Math.round y no toFixed(0): toFixed convierte -0,3 en "-0".
@@ -66,11 +91,18 @@ export function createHud(): Hud {
       field('observed').textContent = `${weather.observedAt.slice(11, 16)} UTC`;
     },
     showError(point, message) {
-      open(point);
+      open(point, 'weather');
       readings.hidden = true;
       status.hidden = false;
       status.className = 'hud-status hud-status--error';
       status.textContent = message;
+    },
+    showItem(hit) {
+      open(hit.point, 'item', hit.layerTitle);
+      field('item-name').textContent = hit.name;
+      field('item-value').textContent = hit.value;
+      field('item-detail').textContent = hit.detail;
+      itemSource.textContent = `Fuente: ${hit.attribution}`;
     },
     setCursor(point) {
       cursorReadout.textContent = point ? formatLatLon(point) : 'Pasa el cursor por el globo';
