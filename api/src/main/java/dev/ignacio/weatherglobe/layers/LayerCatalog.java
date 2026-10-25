@@ -12,6 +12,7 @@ import org.springframework.stereotype.Component;
 
 import dev.ignacio.weatherglobe.layers.CountryLayer.CountryValue;
 import dev.ignacio.weatherglobe.layers.PointLayer.GeoPoint;
+import dev.ignacio.weatherglobe.layers.hiring.HiringAnalyzer;
 import dev.ignacio.weatherglobe.layers.sources.OpenAlexClient;
 import dev.ignacio.weatherglobe.layers.sources.PeeringDbClient;
 import dev.ignacio.weatherglobe.layers.sources.SubmarineCableClient;
@@ -33,7 +34,7 @@ public class LayerCatalog {
     private final Clock clock;
 
     public LayerCatalog(OpenAlexClient openAlex, WikidataClient wikidata, WorldBankClient worldBank,
-                        PeeringDbClient peeringDb, SubmarineCableClient cables, Clock clock) {
+                        PeeringDbClient peeringDb, SubmarineCableClient cables, HiringAnalyzer hiring, Clock clock) {
         this.clock = clock;
         fetchers.put(LayerId.AI_RESEARCH,
                 () -> points(LayerId.AI_RESEARCH, openAlex.topInstitutions(AI_SUBFIELD, researchSince(), false)));
@@ -51,6 +52,8 @@ public class LayerCatalog {
                 () -> points(LayerId.DATACENTERS, peeringDb.facilities()));
         fetchers.put(LayerId.SUBMARINE_CABLES,
                 () -> new LineLayer(LayerInfo.of(LayerId.SUBMARINE_CABLES, clock.instant()), cables.cables()));
+        fetchers.put(LayerId.HIRING_COMPANIES,
+                () -> new CompanyLayer(LayerInfo.of(LayerId.HIRING_COMPANIES, clock.instant()), hiring.companies()));
 
         // Si alguien añade una capa al enum y olvida su fuente, la app no arranca en vez de dar 503 eterno.
         if (fetchers.size() != LayerId.values().length) {

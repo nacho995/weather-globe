@@ -39,7 +39,12 @@ public enum LayerId {
     SUBMARINE_CABLES("submarine-cables", LayerKind.LINES, 300,
             "Submarine cables", "Cable routes",
             "TeleGeography Submarine Cable Map",
-            "License not verified: check TeleGeography's terms before publishing.");
+            "License not verified: check TeleGeography's terms before publishing."),
+    // 59 empresas curadas (hiring-companies.json); con menos de 30 algo va mal en los portales.
+    HIRING_COMPANIES("hiring-companies", LayerKind.COMPANIES, 30,
+            "Tech companies hiring", "Accessibility index: junior, Spain/remote and stack-matching engineering roles",
+            "Public job boards (Greenhouse, Lever, Ashby)",
+            "Proxy, not a guarantee: it counts open roles, not how hard the hiring process is.");
 
     private final String slug;
     private final LayerKind kind;
