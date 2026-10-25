@@ -1,4 +1,5 @@
-import { defineConfig } from 'vite';
+// defineConfig de vitest/config: es el de Vite ampliado con la sección "test".
+import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   server: {
@@ -7,5 +8,10 @@ export default defineConfig({
     proxy: {
       '/api': 'http://localhost:8080',
     },
+  },
+  test: {
+    // Solo los tests unitarios. Sin esto Vitest también recoge tests/e2e/*.spec.ts, que son de
+    // Playwright, y falla al importarlos.
+    include: ['src/**/*.test.ts'],
   },
 });

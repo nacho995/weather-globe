@@ -3,6 +3,9 @@
 *.env.local
 api/data/
 
+# Worktrees de Claude Code (copias aisladas del repo, no forman parte de él)
+.claude/worktrees/
+
 # IDE
 .idea/
 .vscode/
