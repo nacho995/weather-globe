@@ -5,10 +5,7 @@
  * para dibujar la línea día/noche. Verificada contra solsticios, el equinoccio del 20/03/2026
  * (14:46 UTC) y la ecuación del tiempo.
  */
-export interface LatLon {
-  lat: number;
-  lon: number;
-}
+import type { LatLon } from '../geo/coordinates';
 
 const DEG = Math.PI / 180;
 const MS_PER_DAY = 86_400_000;

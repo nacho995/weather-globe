@@ -11,16 +11,23 @@ import {
 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { subsolarPoint } from '../astro/sun';
-import { latLonToVector3 } from '../geo/coordinates';
+import { type LatLon, latLonToVector3 } from '../geo/coordinates';
 import { createAtmosphere } from '../globe/atmosphere';
 import { createEarth } from '../globe/earth';
+import { createMarker } from '../globe/marker';
 import { createStars } from '../globe/stars';
+import { attachGlobePicker, type PickHandlers } from './picking';
+
+export interface GlobeScene {
+  /** Marca el punto seleccionado en el globo, o quita la marca con null. */
+  setMarker(point: LatLon | null): void;
+}
 
 /**
  * Monta la escena completa dentro de `container` y arranca el bucle de render.
  * Resuelve cuando las texturas han cargado y el bucle de render está en marcha.
  */
-export async function createGlobeScene(container: HTMLElement): Promise<void> {
+export async function createGlobeScene(container: HTMLElement, handlers: PickHandlers): Promise<GlobeScene> {
   const renderer = new WebGLRenderer({ antialias: true });
   // Más de 2 en pantallas retina cuesta mucho rendimiento y no se nota.
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -60,7 +67,9 @@ export async function createGlobeScene(container: HTMLElement): Promise<void> {
 
   const earth = createEarth({ day, night, water });
   const atmosphere = createAtmosphere();
-  scene.add(createStars(), atmosphere.mesh, earth.mesh);
+  const marker = createMarker();
+  scene.add(createStars(), atmosphere.mesh, earth.mesh, marker.object);
+  attachGlobePicker(renderer.domElement, camera, handlers);
 
   const sunDirection = new Vector3();
   const updateSun = () => {
@@ -88,10 +97,13 @@ export async function createGlobeScene(container: HTMLElement): Promise<void> {
     }
   });
 
-  renderer.setAnimationLoop(() => {
+  renderer.setAnimationLoop((timeMs) => {
     controls.update(); // necesario cada fotograma por el damping y el autoRotate
+    marker.update(timeMs / 1000);
     renderer.render(scene, camera);
   });
+
+  return { setMarker: marker.setPosition };
 }
 
 /**

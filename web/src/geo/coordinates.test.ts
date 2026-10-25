@@ -1,6 +1,6 @@
 import { SphereGeometry, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { latLonToVector3 } from './coordinates';
+import { latLonToVector3, vector3ToLatLon } from './coordinates';
 
 const expectClose = (actual: Vector3, expected: Vector3) => {
   expect(actual.distanceTo(expected)).toBeLessThan(1e-9);
@@ -33,5 +33,26 @@ describe('latLonToVector3', () => {
       vertex.fromBufferAttribute(position, i);
       expect(latLonToVector3(lat, lon).distanceTo(vertex)).toBeLessThan(1e-6);
     }
+  });
+});
+
+describe('vector3ToLatLon', () => {
+  it('is the exact inverse of latLonToVector3', () => {
+    for (let lat = -80; lat <= 80; lat += 20) {
+      for (let lon = -180; lon < 180; lon += 40) {
+        const back = vector3ToLatLon(latLonToVector3(lat, lon, 1.7));
+        expect(back.lat).toBeCloseTo(lat, 9);
+        expect(back.lon).toBeCloseTo(lon, 9);
+      }
+    }
+  });
+
+  it('never returns NaN at the poles, even with rounding error', () => {
+    expect(vector3ToLatLon(new Vector3(0, 1.0000000002, 0)).lat).toBe(90);
+    expect(vector3ToLatLon(new Vector3(0, -1, 0)).lat).toBe(-90);
+  });
+
+  it('returns longitudes in [-180, 180)', () => {
+    expect(vector3ToLatLon(latLonToVector3(0, 180)).lon).toBeCloseTo(-180, 9);
   });
 });
