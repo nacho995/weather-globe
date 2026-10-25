@@ -1,0 +1,9 @@
+# Secretos y datos locales
+.env
+*.env.local
+api/data/
+
+# IDE
+.idea/
+.vscode/
+.DS_Store

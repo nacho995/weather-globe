@@ -1,0 +1,14 @@
+# Reglas por defecto de gitleaks + exclusión de lo que no es código propio.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Dependencias descargadas, artefactos de build e imágenes"
+paths = [
+  '''(^|/)node_modules/''',
+  '''(^|/)target/''',
+  '''(^|/)dist/''',
+  '''(^|/)test-results/''',
+  '''(^|/)playwright-report/''',
+  '''\.(jpg|png)$''',
+]

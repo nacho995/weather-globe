@@ -1,0 +1,50 @@
+:root {
+  --bg: #02040a;
+  --text-dim: #6b7a90;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  overflow: hidden;
+}
+
+#app {
+  position: fixed;
+  inset: 0;
+}
+
+#app canvas {
+  display: block;
+  /* Entra con un fundido cuando las texturas están listas, en vez de aparecer a trozos. */
+  opacity: 0;
+  transition: opacity 1.6s ease-out;
+}
+
+#app.ready canvas {
+  opacity: 1;
+}
+
+/* Viñeta: oscurece los bordes y centra la mirada en el globo. Es CSS, no cuesta GPU. */
+#app::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, 0.55) 100%);
+}
+
+.fatal-error {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--text-dim);
+  font: 14px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+}

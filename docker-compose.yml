@@ -1,0 +1,44 @@
+# Levanta todo: docker compose up -d --build   ->  http://localhost:8080
+name: weather-globe
+
+# Endurecimiento común a los dos servicios.
+x-hardened: &hardened
+  restart: unless-stopped          # si el proceso muere, Docker lo levanta otra vez
+  read_only: true                  # sistema de ficheros de solo lectura: un atacante no puede dejar nada
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]                  # ningún privilegio del kernel; ninguno de los dos lo necesita
+  tmpfs: [/tmp]                    # lo único escribible además de los volúmenes
+  logging:                         # sin esto los logs crecen hasta llenar el disco
+    driver: json-file
+    options: { max-size: "10m", max-file: "3" }
+
+services:
+  api:
+    <<: *hardened
+    build: ./api
+    image: ${API_IMAGE:-weather-globe-api:local}
+    environment:
+      OPENALEX_API_KEY: ${OPENALEX_API_KEY:-}
+      # Detrás de nginx, la IP real del cliente llega en X-Forwarded-For. Solo se confía en ella
+      # desde IPs internas, y esta API no publica puertos: únicamente nginx puede hablarle.
+      SERVER_FORWARD_HEADERS_STRATEGY: native
+    volumes:
+      - layer-snapshots:/app/data/layers   # las copias de las capas sobreviven a reinicios y despliegues
+    mem_limit: 768m
+    cpus: 1.0
+    stop_grace_period: 30s               # deja terminar las peticiones en curso al parar
+
+  web:
+    <<: *hardened
+    build: ./web
+    image: ${WEB_IMAGE:-weather-globe-web:local}
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "${WEB_PORT:-8080}:8080"
+    mem_limit: 128m
+    cpus: 0.5
+
+volumes:
+  layer-snapshots:
