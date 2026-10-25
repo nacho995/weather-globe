@@ -1,5 +1,5 @@
 # --- Compilación: JDK completo + Maven (vía wrapper). No llega a la imagen final. ---
-FROM eclipse-temurin:21.0.12_8-jdk-noble AS build
+FROM eclipse-temurin:24.0.2_12-jdk-noble AS build
 WORKDIR /src
 # Primero solo lo que define las dependencias: si no cambia el pom, Docker reutiliza esta capa
 # y no vuelve a descargar medio Maven Central en cada build.
@@ -12,7 +12,7 @@ RUN ./mvnw -B -q package -DskipTests \
  && java -Djarmode=tools -jar target/*.jar extract --layers --launcher --destination /extracted
 
 # --- Ejecución: solo JRE, sobre Alpine (imagen pequeña, menos paquetes que parchear). ---
-FROM eclipse-temurin:21.0.12_8-jre-alpine-3.24
+FROM eclipse-temurin:24-jre-alpine-3.22
 RUN addgroup -S app && adduser -S -G app -u 10001 app \
  && mkdir -p /app/data/layers && chown -R app:app /app/data
 WORKDIR /app
