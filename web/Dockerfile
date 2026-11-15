@@ -1,5 +1,5 @@
 # --- Compilación del bundle estático con Vite. ---
-FROM node:24.22.1-alpine3.24 AS build
+FROM node:26.13.1-alpine3.24 AS build
 WORKDIR /src
 COPY package.json package-lock.json ./
 # npm ci instala exactamente lo del lockfile. --ignore-scripts: ningún paquete ejecuta código
